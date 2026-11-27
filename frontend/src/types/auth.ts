@@ -48,6 +48,7 @@ export interface RegisterRequest {
   email: string;
   password: string;
   tenantId?: string;
+  companyName?: string;
 }
 
 export interface LoginResponse {

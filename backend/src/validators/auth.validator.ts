@@ -12,6 +12,12 @@ export const registerSchema = Joi.object({
   password: Joi.string()
     .min(6)
     .required(),
+
+  tenantId: Joi.string().optional().allow(""),
+
+  companyName: Joi.string().optional().allow(""),
+
+  role: Joi.string().optional(),
 });
 
 export const loginSchema = Joi.object({

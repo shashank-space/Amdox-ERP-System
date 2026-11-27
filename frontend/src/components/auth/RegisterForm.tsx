@@ -29,6 +29,7 @@ const schema = z
     firstName: z.string().min(2, "First name is required"),
     lastName: z.string().min(2, "Last name is required"),
     email: z.string().email("Invalid email"),
+    companyName: z.string().optional(),
     password: z.string().min(6, "Minimum 6 characters"),
     confirmPassword: z.string().min(6, "Confirm your password"),
   })
@@ -60,12 +61,15 @@ const RegisterForm = () => {
   const onSubmit = async (data: RegisterFormData) => {
     dispatch(clearError());
 
+    const trimmedCompany = data.companyName?.trim();
+
     const result = await dispatch(
       registerUser({
-        firstName: data.firstName,
-        lastName: data.lastName,
-        email: data.email,
+        firstName: data.firstName.trim(),
+        lastName: data.lastName.trim(),
+        email: data.email.trim(),
         password: data.password,
+        ...(trimmedCompany ? { companyName: trimmedCompany } : {}),
       })
     );
 
@@ -144,6 +148,17 @@ const RegisterForm = () => {
               {...register("email")}
               error={!!errors.email}
               helperText={errors.email?.message}
+            />
+
+            <TextField
+              label="Organization / Company Name (Optional)"
+              fullWidth
+              {...register("companyName")}
+              error={!!errors.companyName}
+              helperText={
+                errors.companyName?.message ||
+                "Leave blank to join the default workspace"
+              }
             />
 
             <TextField
