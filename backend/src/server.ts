@@ -1,25 +1,22 @@
 import dotenv from "dotenv";
-dotenv.config();
-
 import app from "./app";
-import { connectDatabase } from "./config/database";
+import connectDB from "./config/database";
 
-const PORT = process.env.PORT || 5000;
+dotenv.config();
 
 const startServer = async () => {
   try {
-    await connectDatabase();
+    await connectDB();
+
+    const PORT = process.env.PORT || 5000;
 
     app.listen(PORT, () => {
-      console.log(`
-====================================
-🚀 Amdox ERP Backend Running
-🌐 http://localhost:${PORT}
-====================================
-`);
+      console.log(
+        `🚀 Amdox ERP Server running on port ${PORT}`
+      );
     });
   } catch (error) {
-    console.error(error);
+    console.error("Server startup failed:", error);
     process.exit(1);
   }
 };
