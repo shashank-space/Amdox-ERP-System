@@ -1,15 +1,22 @@
-import {
-  Request,
-  Response,
-  NextFunction
-} from "express";
+import { Request, Response, NextFunction } from "express";
 
-const validate = (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
-  next();
-};
+export const validate =
+  (schema: any) =>
+  (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) => {
+    const { error } = schema.validate(
+      req.body
+    );
 
-export default validate;
+    if (error) {
+      return res.status(400).json({
+        success: false,
+        message: error.details[0].message,
+      });
+    }
+
+    next();
+  };

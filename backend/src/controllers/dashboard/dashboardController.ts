@@ -1,24 +1,57 @@
-import { Response, NextFunction } from "express";
-import { AuthRequest } from "../../types/request";
+import {
+  Request,
+  Response,
+  NextFunction,
+} from "express";
+
 import dashboardService from "../../services/dashboard/dashboardService";
 
 class DashboardController {
   async create(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
-      const dashboard =
-        await dashboardService.createDashboard({
-          ...req.body,
-          tenantId: req.user?.tenantId,
-          createdBy: req.user?.userId,
+      const tenantId =
+        req.user?.tenantId;
+
+      const userId =
+        req.user?.userId;
+
+      if (!tenantId) {
+        res.status(401).json({
+          success: false,
+          message:
+            "Tenant ID is missing",
         });
+
+        return;
+      }
+
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          message:
+            "User ID is missing",
+        });
+
+        return;
+      }
+
+      const dashboard =
+        await dashboardService.createDashboard(
+          {
+            ...req.body,
+            tenantId,
+            createdBy: userId,
+          }
+        );
 
       res.status(201).json({
         success: true,
-        message: "Dashboard created successfully",
+        message:
+          "Dashboard created successfully",
         data: dashboard,
       });
     } catch (error) {
@@ -26,8 +59,41 @@ class DashboardController {
     }
   }
 
+  async getOverview(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const tenantId =
+        req.user?.tenantId;
+
+      if (!tenantId) {
+        res.status(401).json({
+          success: false,
+          message:
+            "Tenant ID is missing",
+        });
+
+        return;
+      }
+
+      const overview =
+        await dashboardService.getDashboardOverview(
+          tenantId
+        );
+
+      res.status(200).json({
+        success: true,
+        data: overview,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async getById(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
@@ -47,14 +113,27 @@ class DashboardController {
   }
 
   async getAll(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
+      const tenantId =
+        req.user?.tenantId;
+
+      if (!tenantId) {
+        res.status(401).json({
+          success: false,
+          message:
+            "Tenant ID is missing",
+        });
+
+        return;
+      }
+
       const dashboards =
         await dashboardService.getTenantDashboards(
-          req.user!.tenantId
+          tenantId
         );
 
       res.status(200).json({
@@ -67,7 +146,7 @@ class DashboardController {
   }
 
   async update(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
@@ -80,7 +159,8 @@ class DashboardController {
 
       res.status(200).json({
         success: true,
-        message: "Dashboard updated successfully",
+        message:
+          "Dashboard updated successfully",
         data: dashboard,
       });
     } catch (error) {
@@ -89,18 +169,21 @@ class DashboardController {
   }
 
   async delete(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
-      await dashboardService.deleteDashboard(
-        req.params.id
-      );
+      const dashboard =
+        await dashboardService.deleteDashboard(
+          req.params.id
+        );
 
       res.status(200).json({
         success: true,
-        message: "Dashboard deleted successfully",
+        message:
+          "Dashboard deleted successfully",
+        data: dashboard,
       });
     } catch (error) {
       next(error);

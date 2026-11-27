@@ -1,10 +1,9 @@
-import { Response, NextFunction } from "express";
-import { AuthRequest } from "../../types/request";
+import { Request, Response, NextFunction } from "express";
 import notificationService from "../../services/notification/notificationService";
 
 class NotificationController {
   async create(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
@@ -26,7 +25,7 @@ class NotificationController {
   }
 
   async getById(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
@@ -46,14 +45,32 @@ class NotificationController {
   }
 
   async getAll(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
+      if (!req.user) {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+        return;
+      }
+
+      const tenantId = req.user.tenantId;
+
+      if (!tenantId) {
+        res.status(401).json({
+          success: false,
+          message: "Tenant ID missing",
+        });
+        return;
+      }
+
       const notifications =
         await notificationService.getTenantNotifications(
-          req.user!.tenantId
+          tenantId
         );
 
       res.status(200).json({
@@ -61,32 +78,80 @@ class NotificationController {
         data: notifications,
       });
     } catch (error) {
+      console.error("getAll Error:", error);
       next(error);
     }
   }
 
   async getMyNotifications(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
+      console.log(
+        "========== NOTIFICATION DEBUG =========="
+      );
+
+      console.log("req.user:", req.user);
+
+      if (!req.user) {
+        console.log("req.user is undefined");
+
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+
+        return;
+      }
+
+      const userId = req.user.userId;
+
+      console.log("userId:", userId);
+
+      if (!userId) {
+        console.log("userId missing");
+
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+
+        return;
+      }
+
+      console.log(
+        "Fetching notifications for:",
+        userId
+      );
+
       const notifications =
         await notificationService.getUserNotifications(
-          req.user!.userId
+          userId
         );
+
+      console.log(
+        "Notifications result:",
+        notifications
+      );
 
       res.status(200).json({
         success: true,
         data: notifications,
       });
     } catch (error) {
+      console.error(
+        "getMyNotifications Error:",
+        error
+      );
+
       next(error);
     }
   }
 
   async markAsRead(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
@@ -102,12 +167,17 @@ class NotificationController {
         data: notification,
       });
     } catch (error) {
+      console.error(
+        "markAsRead Error:",
+        error
+      );
+
       next(error);
     }
   }
 
   async delete(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
@@ -118,9 +188,15 @@ class NotificationController {
 
       res.status(200).json({
         success: true,
-        message: "Notification deleted successfully",
+        message:
+          "Notification deleted successfully",
       });
     } catch (error) {
+      console.error(
+        "deleteNotification Error:",
+        error
+      );
+
       next(error);
     }
   }

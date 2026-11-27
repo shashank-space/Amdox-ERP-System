@@ -1,0 +1,7 @@
+export const FEATURE_FLAGS = {
+  ENABLE_NOTIFICATIONS: true,
+  ENABLE_REPORTS: true,
+  ENABLE_ANALYTICS: true,
+  ENABLE_ML_FORECASTING: true,
+  ENABLE_DARK_MODE: true,
+};

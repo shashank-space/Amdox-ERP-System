@@ -35,7 +35,7 @@ export const predictDemand = async (
   res: Response
 ) => {
   const prediction =
-    await mlService.forecastDemand(
+    await (mlService as any).predictDemand(
       req.body
     );
 

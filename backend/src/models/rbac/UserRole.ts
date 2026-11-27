@@ -1,26 +1,23 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  ManyToOne,
-  JoinColumn,
-} from "typeorm";
+import mongoose, { Schema } from "mongoose";
 
-import User from "../User";
-import { Role } from "./Role";
+const UserRoleSchema = new Schema(
+  {
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
 
-type UserEntity = InstanceType<typeof User>;
-type RoleEntity = InstanceType<typeof Role>;
+    roleId: {
+      type: Schema.Types.ObjectId,
+      ref: "Role",
+      required: true,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
 
-@Entity("user_roles")
-export class UserRole {
-  @PrimaryGeneratedColumn("uuid")
-  id!: string;
-
-  @ManyToOne(() => User)
-  @JoinColumn({ name: "userId" })
-  user!: UserEntity;
-
-  @ManyToOne(() => Role)
-  @JoinColumn({ name: "roleId" })
-  role!: Role;
-}
+export default mongoose.models.UserRole ||
+       mongoose.model("UserRole", UserRoleSchema);

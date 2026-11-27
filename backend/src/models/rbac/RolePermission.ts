@@ -1,23 +1,26 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  ManyToOne,
-  JoinColumn,
-} from "typeorm";
+import mongoose, { Schema } from "mongoose";
 
-import { Role } from "./Role";
-import { Permission } from "./Permission";
+const RolePermissionSchema = new Schema(
+  {
+    roleId: {
+      type: Schema.Types.ObjectId,
+      ref: "Role",
+      required: true,
+    },
 
-@Entity("role_permissions")
-export class RolePermission {
-  @PrimaryGeneratedColumn("uuid")
-  id!: string;
+    permissionId: {
+      type: Schema.Types.ObjectId,
+      ref: "Permission",
+      required: true,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
 
-  @ManyToOne(() => Role)
-  @JoinColumn({ name: "roleId" })
-  role!: Role;
-
-  @ManyToOne(() => Permission)
-  @JoinColumn({ name: "permissionId" })
-  permission!: Permission;
-}
+export default mongoose.models.RolePermission ||
+  mongoose.model(
+    "RolePermission",
+    RolePermissionSchema
+  );

@@ -1,18 +1,38 @@
 {
+  "$schema": "https://json.schemastore.org/package",
   "name": "backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "Amdox ERP Backend",
+  "main": "dist/src/server.js",
+  "type": "commonjs",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/src/server.js",
+    "seed:roles": "ts-node src/db/seeds/seedRoles.ts",
+    "seed:users": "ts-node src/db/seeds/seedUsers.ts",
+    "seed:finance": "ts-node src/db/seeds/seedFinanceData.ts",
+    "seed:master": "ts-node src/db/seeds/seedMasterData.ts",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "clean": "rimraf dist",
+    "docker:build": "docker compose up --build",
+    "docker:down": "docker compose down"
   },
-  "keywords": [],
+  "keywords": [
+    "erp",
+    "node",
+    "typescript",
+    "express",
+    "mongodb"
+  ],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1091.0",
+    "aws-sdk": "^2.1693.0",
     "axios": "^1.18.1",
     "bcryptjs": "^3.0.3",
     "compression": "^1.8.1",
@@ -24,6 +44,7 @@
     "helmet": "^8.2.0",
     "joi": "^18.2.3",
     "jsonwebtoken": "^9.0.3",
+    "keycloak-connect": "^26.1.1",
     "mongoose": "^9.7.4",
     "morgan": "^1.11.0",
     "nodemailer": "^9.0.3",
@@ -39,13 +60,19 @@
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^4.17.25",
+    "@types/jest": "^30.0.0",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/morgan": "^1.9.10",
     "@types/node": "^26.1.0",
     "@types/nodemailer": "^8.0.1",
+    "@types/supertest": "^7.2.1",
+    "jest": "^30.4.2",
     "nodemon": "^3.1.14",
+    "rimraf": "^6.0.1",
+    "supertest": "^7.2.2",
+    "ts-jest": "^29.4.11",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
-    "typescript": "^6.0.3"
+    "typescript": "^5.8.3"
   }
 }

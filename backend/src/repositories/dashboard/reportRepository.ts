@@ -1,58 +1,49 @@
-import Report, {
-  IReport,
-  ReportStatus,
-} from "../../models/dashboard/Report";
+import { Router } from "express";
 
-class ReportRepository {
-  async create(
-    data: Partial<IReport>
-  ): Promise<IReport> {
-    return await Report.create(data);
-  }
+import reportController from "../../controllers/dashboard/reportController";
 
-  async findById(
-    id: string
-  ): Promise<IReport | null> {
-    return await Report.findById(id);
-  }
+import authMiddleware from "../../middleware/auth.middleware";
 
-  async findByTenant(
-    tenantId: string
-  ): Promise<IReport[]> {
-    return await Report.find({
-      tenantId,
-    }).sort({
-      createdAt: -1,
-    });
-  }
+const router = Router();
 
-  async update(
-    id: string,
-    data: Partial<IReport>
-  ): Promise<IReport | null> {
-    return await Report.findByIdAndUpdate(
-      id,
-      data,
-      { new: true }
-    );
-  }
+// All report routes require authentication
+router.use(authMiddleware);
 
-  async updateStatus(
-    id: string,
-    status: ReportStatus
-  ): Promise<IReport | null> {
-    return await Report.findByIdAndUpdate(
-      id,
-      { status },
-      { new: true }
-    );
-  }
+// Generate report
+// IMPORTANT: this must come before /:id
+router.post(
+  "/generate",
+  reportController.generate
+);
 
-  async delete(
-    id: string
-  ): Promise<IReport | null> {
-    return await Report.findByIdAndDelete(id);
-  }
-}
+// Create report
+router.post(
+  "/",
+  reportController.create
+);
 
-export default new ReportRepository();
+// Get all reports
+router.get(
+  "/",
+  reportController.getAll
+);
+
+// Get report by ID
+router.get(
+  "/:id",
+  reportController.getById
+);
+
+// Update report
+router.put(
+  "/:id",
+  reportController.update
+);
+
+// Delete report
+router.delete(
+  "/:id",
+  reportController.delete
+);
+
+export default router;

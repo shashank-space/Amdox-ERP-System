@@ -1,25 +1,25 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  Column,
-  CreateDateColumn,
-  UpdateDateColumn,
-} from "typeorm";
+import mongoose, { Schema } from "mongoose";
 
-@Entity("permissions")
-export class Permission {
-  @PrimaryGeneratedColumn("uuid")
-  id!: string;
+const PermissionSchema = new Schema(
+  {
+    name: {
+      type: String,
+      required: true,
+      unique: true,
+    },
 
-  @Column({ unique: true })
-  name!: string;
+    description: {
+      type: String,
+    },
 
-  @Column({ nullable: true })
-  description?: string;
+    tenantId: {
+      type: Schema.Types.ObjectId,
+      ref: "Tenant",
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
 
-  @CreateDateColumn()
-  createdAt!: Date;
-
-  @UpdateDateColumn()
-  updatedAt!: Date;
-}
+export default mongoose.models.Permission || mongoose.model("Permission", PermissionSchema);

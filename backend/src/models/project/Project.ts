@@ -1,4 +1,10 @@
-import { Schema, model, Document, Types } from "mongoose";
+import {
+  Schema,
+  model,
+  Document,
+  Types,
+  models,
+} from "mongoose";
 
 export enum ProjectStatus {
   PLANNING = "PLANNING",
@@ -10,17 +16,31 @@ export enum ProjectStatus {
 
 export interface IProject extends Document {
   tenantId: Types.ObjectId;
+
   name: string;
+
   code: string;
+
   description?: string;
+
   startDate: Date;
+
   endDate?: Date;
+
   status: ProjectStatus;
-  managerId: Types.ObjectId;
+
+  managerId?: Types.ObjectId;
+
+  budget: number;
+
   progress: number;
+
   createdBy: Types.ObjectId;
+
   updatedBy?: Types.ObjectId;
+
   createdAt: Date;
+
   updatedAt: Date;
 }
 
@@ -44,16 +64,22 @@ const projectSchema = new Schema<IProject>(
       required: true,
       unique: true,
       uppercase: true,
+      trim: true,
     },
 
-    description: String,
+    description: {
+      type: String,
+      trim: true,
+    },
 
     startDate: {
       type: Date,
       required: true,
     },
 
-    endDate: Date,
+    endDate: {
+      type: Date,
+    },
 
     status: {
       type: String,
@@ -64,7 +90,12 @@ const projectSchema = new Schema<IProject>(
     managerId: {
       type: Schema.Types.ObjectId,
       ref: "Employee",
-      required: true,
+    },
+
+    budget: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
 
     progress: {
@@ -90,4 +121,8 @@ const projectSchema = new Schema<IProject>(
   }
 );
 
-export default model<IProject>("Project", projectSchema);
+export default models.Project ||
+  model<IProject>(
+    "Project",
+    projectSchema
+  );

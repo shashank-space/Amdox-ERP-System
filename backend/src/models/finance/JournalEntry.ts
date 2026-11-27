@@ -6,6 +6,7 @@ const JournalEntrySchema = new Schema(
       type: String,
       required: true,
       unique: true,
+      trim: true,
     },
 
     date: {
@@ -13,26 +14,31 @@ const JournalEntrySchema = new Schema(
       required: true,
     },
 
-    description: String,
-
-    debitAccount: {
-      type: Schema.Types.ObjectId,
-      ref: "ChartOfAccounts",
+    description: {
+      type: String,
+      trim: true,
+      default: "",
     },
 
-    creditAccount: {
-      type: Schema.Types.ObjectId,
-      ref: "ChartOfAccounts",
-    },
-
-    amount: {
+    debitAmount: {
       type: Number,
       required: true,
+      min: 0,
+      default: 0,
+    },
+
+    creditAmount: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0,
     },
 
     tenantId: {
       type: Schema.Types.ObjectId,
       ref: "Tenant",
+      required: true,
+      index: true,
     },
   },
   {
@@ -40,7 +46,8 @@ const JournalEntrySchema = new Schema(
   }
 );
 
-export default mongoose.model(
-  "JournalEntry",
-  JournalEntrySchema
-);
+export default mongoose.models.JournalEntry ||
+  mongoose.model(
+    "JournalEntry",
+    JournalEntrySchema
+  );

@@ -1,23 +1,45 @@
-import { Response, NextFunction } from "express";
-import { AuthRequest } from "../../types/request";
+import {
+  Request,
+  Response,
+  NextFunction,
+} from "express";
+
 import webhookService from "../../services/notification/webhookService";
 
 class WebhookController {
+  // --------------------------------------------------
+  // CREATE WEBHOOK
+  // --------------------------------------------------
+
   async create(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
+      const tenantId =
+        req.user?.tenantId;
+
+      if (!tenantId) {
+        res.status(401).json({
+          success: false,
+          message: "Tenant ID is missing",
+          code: "TENANT_ID_MISSING",
+        });
+
+        return;
+      }
+
       const webhook =
         await webhookService.createWebhook({
           ...req.body,
-          tenantId: req.user?.tenantId,
+          tenantId,
         });
 
       res.status(201).json({
         success: true,
-        message: "Webhook created successfully",
+        message:
+          "Webhook created successfully",
         data: webhook,
       });
     } catch (error) {
@@ -25,8 +47,12 @@ class WebhookController {
     }
   }
 
+  // --------------------------------------------------
+  // GET WEBHOOK BY ID
+  // --------------------------------------------------
+
   async getById(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
@@ -35,6 +61,15 @@ class WebhookController {
         await webhookService.getWebhookById(
           req.params.id
         );
+
+      if (!webhook) {
+        res.status(404).json({
+          success: false,
+          message: "Webhook not found",
+        });
+
+        return;
+      }
 
       res.status(200).json({
         success: true,
@@ -45,15 +80,32 @@ class WebhookController {
     }
   }
 
+  // --------------------------------------------------
+  // GET ALL TENANT WEBHOOKS
+  // --------------------------------------------------
+
   async getAll(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
+      const tenantId =
+        req.user?.tenantId;
+
+      if (!tenantId) {
+        res.status(401).json({
+          success: false,
+          message: "Tenant ID is missing",
+          code: "TENANT_ID_MISSING",
+        });
+
+        return;
+      }
+
       const webhooks =
         await webhookService.getTenantWebhooks(
-          req.user!.tenantId
+          tenantId
         );
 
       res.status(200).json({
@@ -65,8 +117,12 @@ class WebhookController {
     }
   }
 
+  // --------------------------------------------------
+  // UPDATE WEBHOOK
+  // --------------------------------------------------
+
   async update(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
@@ -77,9 +133,19 @@ class WebhookController {
           req.body
         );
 
+      if (!webhook) {
+        res.status(404).json({
+          success: false,
+          message: "Webhook not found",
+        });
+
+        return;
+      }
+
       res.status(200).json({
         success: true,
-        message: "Webhook updated successfully",
+        message:
+          "Webhook updated successfully",
         data: webhook,
       });
     } catch (error) {
@@ -87,19 +153,34 @@ class WebhookController {
     }
   }
 
+  // --------------------------------------------------
+  // DELETE WEBHOOK
+  // --------------------------------------------------
+
   async delete(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
-      await webhookService.deleteWebhook(
-        req.params.id
-      );
+      const webhook =
+        await webhookService.deleteWebhook(
+          req.params.id
+        );
+
+      if (!webhook) {
+        res.status(404).json({
+          success: false,
+          message: "Webhook not found",
+        });
+
+        return;
+      }
 
       res.status(200).json({
         success: true,
-        message: "Webhook deleted successfully",
+        message:
+          "Webhook deleted successfully",
       });
     } catch (error) {
       next(error);

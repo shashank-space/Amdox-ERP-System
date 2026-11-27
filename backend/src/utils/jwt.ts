@@ -1,20 +1,22 @@
 import jwt from "jsonwebtoken";
 
-export const generateAccessToken = (
+export const generateToken = (
   payload: object
-): string => {
+) => {
   return jwt.sign(
     payload,
-    process.env.JWT_SECRET as string,
+    process.env.JWT_SECRET!,
     {
-      expiresIn: "1d",
+      expiresIn: "7d",
     }
   );
 };
 
-export const verifyToken = (token: string) => {
+export const verifyToken = (
+  token: string
+) => {
   return jwt.verify(
     token,
-    process.env.JWT_SECRET as string
+    process.env.JWT_SECRET!
   );
 };

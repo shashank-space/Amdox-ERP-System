@@ -9,9 +9,7 @@ class NotificationService {
   async createNotification(
     data: Partial<INotification>
   ) {
-    return await notificationRepository.create(
-      data
-    );
+    return await notificationRepository.create(data);
   }
 
   async getNotificationById(

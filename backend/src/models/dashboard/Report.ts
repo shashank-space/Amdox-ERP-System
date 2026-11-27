@@ -1,4 +1,11 @@
-import { Schema, model, Document, Types } from "mongoose";
+import mongoose, {
+  Schema,
+  Document,
+} from "mongoose";
+
+/* =========================================================
+   REPORT STATUS
+========================================================= */
 
 export enum ReportStatus {
   PENDING = "PENDING",
@@ -7,76 +14,133 @@ export enum ReportStatus {
   FAILED = "FAILED",
 }
 
-export interface IReport extends Document {
-  tenantId: Types.ObjectId;
+/* =========================================================
+   REPORT DOCUMENT
+========================================================= */
+
+export interface IReport
+  extends Document {
+  tenantId: mongoose.Types.ObjectId;
+
   name: string;
-  description?: string;
+
+  description: string;
+
   reportType: string;
-  generatedBy: Types.ObjectId;
-  fileUrl?: string;
+
+  generatedBy: mongoose.Types.ObjectId;
+
   status: ReportStatus;
-  parameters: Record<string, any>;
+
+  parameters: {
+    fromDate: string;
+    toDate: string;
+  };
+
+  content: Record<
+    string,
+    unknown
+  >;
+
   generatedAt?: Date;
+
   createdAt: Date;
+
   updatedAt: Date;
 }
 
-const reportSchema = new Schema<IReport>(
-  {
-    tenantId: {
-      type: Schema.Types.ObjectId,
-      ref: "Tenant",
-      required: true,
-      index: true,
-    },
+/* =========================================================
+   REPORT SCHEMA
+========================================================= */
 
-    name: {
-      type: String,
-      required: true,
-      trim: true,
-    },
+const ReportSchema =
+  new Schema<IReport>(
+    {
+      tenantId: {
+        type: Schema.Types.ObjectId,
+        ref: "Tenant",
+        required: true,
+        index: true,
+      },
 
-    description: {
-      type: String,
-      trim: true,
-    },
+      name: {
+        type: String,
+        required: true,
+        trim: true,
+      },
 
-    reportType: {
-      type: String,
-      required: true,
-    },
+      description: {
+        type: String,
+        default: "",
+        trim: true,
+      },
 
-    generatedBy: {
-      type: Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
+      reportType: {
+        type: String,
+        required: true,
+        trim: true,
+        lowercase: true,
+      },
 
-    fileUrl: {
-      type: String,
-    },
+      generatedBy: {
+        type: Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+      },
 
-    status: {
-      type: String,
-      enum: Object.values(ReportStatus),
-      default: ReportStatus.PENDING,
-    },
+      status: {
+        type: String,
+        enum: Object.values(
+          ReportStatus
+        ),
+        default:
+          ReportStatus.PENDING,
+      },
 
-    parameters: {
-      type: Schema.Types.Mixed,
-      default: {},
-    },
+      /* =====================================================
+         REPORT PARAMETERS
+      ===================================================== */
 
-    generatedAt: {
-      type: Date,
-    },
-  },
-  {
-    timestamps: true,
-  }
-);
+      parameters: {
+        fromDate: {
+          type: String,
+          required: true,
+        },
 
-export default model<IReport>(
-  "Report",
-  reportSchema
-);
+        toDate: {
+          type: String,
+          required: true,
+        },
+      },
+
+      /* =====================================================
+         IMPORTANT
+         
+         Report content is dynamic because every module
+         returns different columns and rows.
+      ===================================================== */
+
+      content: {
+        type: Schema.Types.Mixed,
+        default: {},
+      },
+
+      generatedAt: {
+        type: Date,
+      },
+    },
+    {
+      timestamps: true,
+    }
+  );
+
+/* =========================================================
+   MODEL
+========================================================= */
+
+export default
+  mongoose.models.Report ||
+  mongoose.model<IReport>(
+    "Report",
+    ReportSchema
+  );

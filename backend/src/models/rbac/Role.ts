@@ -1,25 +1,26 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  Column,
-  CreateDateColumn,
-  UpdateDateColumn,
-} from "typeorm";
+import mongoose, { Schema } from "mongoose";
 
-@Entity("roles")
-export class Role {
-  @PrimaryGeneratedColumn("uuid")
-  id!: string;
+const RoleSchema = new Schema(
+  {
+    name: {
+      type: String,
+      required: true,
+      unique: true,
+    },
 
-  @Column({ unique: true })
-  name!: string;
+    description: {
+      type: String,
+    },
 
-  @Column({ nullable: true })
-  description?: string;
+    tenantId: {
+      type: Schema.Types.ObjectId,
+      ref: "Tenant",
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
 
-  @CreateDateColumn()
-  createdAt!: Date;
-
-  @UpdateDateColumn()
-  updatedAt!: Date;
-}
+export default mongoose.models.Role ||
+       mongoose.model("Role", RoleSchema);

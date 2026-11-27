@@ -9,6 +9,7 @@ import leaveRoutes from "./hr/leaveRoutes";
 import attendanceRoutes from "./hr/attendanceRoutes";
 import payrollRoutes from "./hr/payrollRoutes";
 import organisationRoutes from "./hr/organisationRoutes";
+
 import ledgerRoutes from "./finance/ledgerRoutes";
 import apRoutes from "./finance/apRoutes";
 import arRoutes from "./finance/arRoutes";
@@ -32,47 +33,152 @@ import notificationRoutes from "./notification/notificationRoutes";
 import eventRoutes from "./notification/eventRoutes";
 import webhookRoutes from "./notification/webhookRoutes";
 
+import roleRoutes from "./rbac/roleRoutes";
+import permissionRoutes from "./rbac/permissionRoutes";
+import userRoleRoutes from "./rbac/userRoleRoutes";
+
 const router = Router();
 
-// Core Routes
+// Core
 router.use("/auth", authRoutes);
 router.use("/users", userRoutes);
 router.use("/tenants", tenantRoutes);
 
-// HR Routes
-router.use("/hr/employees", employeeRoutes);
-router.use("/hr/leaves", leaveRoutes);
-router.use("/hr/attendance", attendanceRoutes);
-router.use("/hr/payroll", payrollRoutes);
-router.use("/hr/organisation", organisationRoutes);
+// HR
+router.use(
+  "/hr/employees",
+  employeeRoutes
+);
 
-// Finance Routes
-router.use("/finance/ledger", ledgerRoutes);
-router.use("/finance/ap", apRoutes);
-router.use("/finance/ar", arRoutes);
-router.use("/finance/currency", currencyRoutes);
+router.use(
+  "/hr/leaves",
+  leaveRoutes
+);
 
-// Supply Chain Routes
-router.use("/supply-chain/po", poRoutes);
-router.use("/supply-chain/inventory", inventoryRoutes);
-router.use("/supply-chain/vendors", vendorRoutes);
-router.use("/supply-chain/forecasting", forecastingRoutes);
+router.use(
+  "/hr/attendance",
+  attendanceRoutes
+);
 
-// Project Routes
-// Project Module
-router.use("/projects", projectRoutes);
-router.use("/tasks", taskRoutes);
-router.use("/resources", resourceRoutes);
-router.use("/budgets", budgetRoutes);
+router.use(
+  "/hr/payroll",
+  payrollRoutes
+);
 
-// Dashboard Routes
-router.use("/dashboards", dashboardRoutes);
-router.use("/widgets", widgetRoutes);
-router.use("/reports", reportRoutes);
+router.use(
+  "/hr/organisation",
+  organisationRoutes
+);
 
-// Notification Routes
-router.use("/notifications", notificationRoutes);
-router.use("/events", eventRoutes);
-router.use("/webhooks", webhookRoutes);
+// Finance
+router.use(
+  "/finance/ledger",
+  ledgerRoutes
+);
+
+router.use(
+  "/finance/ap",
+  apRoutes
+);
+
+router.use(
+  "/finance/ar",
+  arRoutes
+);
+
+router.use(
+  "/finance/currency",
+  currencyRoutes
+);
+
+// Supply Chain
+router.use(
+  "/supply-chain/po",
+  poRoutes
+);
+
+router.use(
+  "/supply-chain/inventory",
+  inventoryRoutes
+);
+
+router.use(
+  "/supply-chain/vendors",
+  vendorRoutes
+);
+
+router.use(
+  "/supply-chain/forecasting",
+  forecastingRoutes
+);
+
+// Projects
+router.use(
+  "/projects",
+  projectRoutes
+);
+
+router.use(
+  "/tasks",
+  taskRoutes
+);
+
+router.use(
+  "/resources",
+  resourceRoutes
+);
+
+router.use(
+  "/budgets",
+  budgetRoutes
+);
+
+// Dashboard
+router.use(
+  "/dashboard",
+  dashboardRoutes
+);
+
+router.use(
+  "/widgets",
+  widgetRoutes
+);
+
+router.use(
+  "/reports",
+  reportRoutes
+);
+
+// Notifications
+router.use(
+  "/notifications",
+  notificationRoutes
+);
+
+router.use(
+  "/events",
+  eventRoutes
+);
+
+router.use(
+  "/webhooks",
+  webhookRoutes
+);
+
+// RBAC
+router.use(
+  "/roles",
+  roleRoutes
+);
+
+router.use(
+  "/permissions",
+  permissionRoutes
+);
+
+router.use(
+  "/user-roles",
+  userRoleRoutes
+);
 
 export default router;

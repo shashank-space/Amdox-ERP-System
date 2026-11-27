@@ -1,11 +1,16 @@
-import { IDashboard } from "../../models/dashboard/Dashboard";
+import {
+  IDashboard,
+} from "../../models/dashboard/Dashboard";
+
 import dashboardRepository from "../../repositories/dashboard/dashboardRepository";
 
 class DashboardService {
   async createDashboard(
     data: Partial<IDashboard>
   ) {
-    return await dashboardRepository.create(data);
+    return dashboardRepository.create(
+      data
+    );
   }
 
   async getDashboardById(
@@ -28,7 +33,7 @@ class DashboardService {
   async getTenantDashboards(
     tenantId: string
   ) {
-    return await dashboardRepository.findByTenant(
+    return dashboardRepository.findByTenant(
       tenantId
     );
   }
@@ -67,6 +72,14 @@ class DashboardService {
     }
 
     return dashboard;
+  }
+
+  async getDashboardOverview(
+    tenantId: string
+  ) {
+    return dashboardRepository.getOverview(
+      tenantId
+    );
   }
 }
 

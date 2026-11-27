@@ -1,19 +1,17 @@
-import { Response, NextFunction } from "express";
-import { AuthRequest } from "../../types/request";
+import { Request, Response, NextFunction } from "express";
 import widgetService from "../../services/dashboard/widgetService";
 
 class WidgetController {
   async create(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
-      const widget =
-        await widgetService.createWidget({
-          ...req.body,
-          tenantId: req.user?.tenantId,
-        });
+      const widget = await widgetService.createWidget({
+        ...req.body,
+        tenantId: req.user?.tenantId,
+      });
 
       res.status(201).json({
         success: true,
@@ -26,15 +24,12 @@ class WidgetController {
   }
 
   async getById(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
-      const widget =
-        await widgetService.getWidgetById(
-          req.params.id
-        );
+      const widget = await widgetService.getWidgetById(req.params.id);
 
       res.status(200).json({
         success: true,
@@ -46,15 +41,14 @@ class WidgetController {
   }
 
   async getByDashboard(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
-      const widgets =
-        await widgetService.getDashboardWidgets(
-          req.params.dashboardId
-        );
+      const widgets = await widgetService.getDashboardWidgets(
+        req.params.dashboardId
+      );
 
       res.status(200).json({
         success: true,
@@ -66,16 +60,15 @@ class WidgetController {
   }
 
   async update(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
-      const widget =
-        await widgetService.updateWidget(
-          req.params.id,
-          req.body
-        );
+      const widget = await widgetService.updateWidget(
+        req.params.id,
+        req.body
+      );
 
       res.status(200).json({
         success: true,
@@ -88,14 +81,12 @@ class WidgetController {
   }
 
   async delete(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> {
     try {
-      await widgetService.deleteWidget(
-        req.params.id
-      );
+      await widgetService.deleteWidget(req.params.id);
 
       res.status(200).json({
         success: true,

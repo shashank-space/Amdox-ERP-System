@@ -1,40 +1,59 @@
-import { Response, NextFunction } from "express";
-import { AuthRequest } from "../../types/request";
+import {
+  Request,
+  Response,
+  NextFunction,
+} from "express";
+
 import projectService from "../../services/project/projectService";
+
+import User from "../../models/User";
 
 class ProjectController {
   async create(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
-  ): Promise<void> {
+  ) {
     try {
-      const project = await projectService.createProject({
-        ...req.body,
-        tenantId: req.user?.tenantId,
-      });
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+      }
 
-      res.status(201).json({
-        success: true,
-        data: project,
-      });
-    } catch (error) {
-      next(error);
-    }
-  }
-
-  async getById(
-    req: AuthRequest,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> {
-    try {
-      const project = await projectService.getProjectById(
-        req.params.id
+      const user = await User.findById(
+        req.user.userId
       );
 
-      res.status(200).json({
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          message: "User not found",
+        });
+      }
+
+      if (!user.tenantId) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "User is not associated with a tenant",
+        });
+      }
+
+      const project =
+        await projectService.createProject({
+          ...req.body,
+
+          tenantId: user.tenantId,
+
+          createdBy: user._id,
+        });
+
+      return res.status(201).json({
         success: true,
+        message:
+          "Project created successfully",
         data: project,
       });
     } catch (error) {
@@ -43,25 +62,43 @@ class ProjectController {
   }
 
   async getAll(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
-  ): Promise<void> {
+  ) {
     try {
       if (!req.user) {
-        res.status(401).json({
+        return res.status(401).json({
           success: false,
           message: "Unauthorized",
         });
-        return;
+      }
+
+      const user = await User.findById(
+        req.user.userId
+      );
+
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          message: "User not found",
+        });
+      }
+
+      if (!user.tenantId) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "User is not associated with a tenant",
+        });
       }
 
       const projects =
         await projectService.getProjectsByTenant(
-          req.user.tenantId
+          user.tenantId.toString()
         );
 
-      res.status(200).json({
+      return res.json({
         success: true,
         data: projects,
       });
@@ -70,11 +107,31 @@ class ProjectController {
     }
   }
 
-  async update(
-    req: AuthRequest,
+  async getById(
+    req: Request,
     res: Response,
     next: NextFunction
-  ): Promise<void> {
+  ) {
+    try {
+      const project =
+        await projectService.getProjectById(
+          req.params.id
+        );
+
+      return res.json({
+        success: true,
+        data: project,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async update(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) {
     try {
       const project =
         await projectService.updateProject(
@@ -82,7 +139,7 @@ class ProjectController {
           req.body
         );
 
-      res.status(200).json({
+      return res.json({
         success: true,
         data: project,
       });
@@ -92,18 +149,19 @@ class ProjectController {
   }
 
   async delete(
-    req: AuthRequest,
+    req: Request,
     res: Response,
     next: NextFunction
-  ): Promise<void> {
+  ) {
     try {
       await projectService.deleteProject(
         req.params.id
       );
 
-      res.status(200).json({
+      return res.json({
         success: true,
-        message: "Project deleted successfully",
+        message:
+          "Project deleted successfully",
       });
     } catch (error) {
       next(error);

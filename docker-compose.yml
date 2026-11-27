@@ -1,6 +1,34 @@
 version: "3.9"
 
 services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    container_name: amdox-backend
+
+    restart: unless-stopped
+
+    ports:
+      - "5000:5000"
+
+    env_file:
+      - ./backend/.env
+
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+    depends_on:
+      - mongodb
+      - redis
+
+    command: npm run dev
+
+    networks:
+      - amdox-network
+
   mongodb:
     image: mongo:7
 
@@ -11,11 +39,32 @@ services:
     ports:
       - "27017:27017"
 
-    environment:
-      MONGO_INITDB_DATABASE: amdox-erp
+    volumes:
+      - mongo-data:/data/db
+
+    networks:
+      - amdox-network
+
+  redis:
+    image: redis:7-alpine
+
+    container_name: amdox-redis
+
+    restart: unless-stopped
+
+    ports:
+      - "6379:6379"
 
     volumes:
-      - mongodb_data:/data/db
+      - redis-data:/data
+
+    networks:
+      - amdox-network
 
 volumes:
-  mongodb_data:
+  mongo-data:
+  redis-data:
+
+networks:
+  amdox-network:
+    driver: bridge

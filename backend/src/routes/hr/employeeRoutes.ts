@@ -1,4 +1,7 @@
 import { Router } from "express";
+
+import authMiddleware from "../../middleware/auth.middleware";
+
 import {
   getEmployees,
   getEmployee,
@@ -9,14 +12,55 @@ import {
 
 const router = Router();
 
-router.get("/", getEmployees);
+// ==================================================
+// ALL EMPLOYEE ROUTES REQUIRE AUTHENTICATION
+// ==================================================
 
-router.get("/:id", getEmployee);
+router.use(authMiddleware);
 
-router.post("/", createEmployee);
+// ==================================================
+// GET ALL
+// ==================================================
 
-router.put("/:id", updateEmployee);
+router.get(
+  "/",
+  getEmployees
+);
 
-router.delete("/:id", deleteEmployee);
+// ==================================================
+// GET ONE
+// ==================================================
+
+router.get(
+  "/:id",
+  getEmployee
+);
+
+// ==================================================
+// CREATE
+// ==================================================
+
+router.post(
+  "/",
+  createEmployee
+);
+
+// ==================================================
+// UPDATE
+// ==================================================
+
+router.put(
+  "/:id",
+  updateEmployee
+);
+
+// ==================================================
+// DELETE
+// ==================================================
+
+router.delete(
+  "/:id",
+  deleteEmployee
+);
 
 export default router;
