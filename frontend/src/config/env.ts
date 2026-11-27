@@ -1,5 +1,5 @@
 const env = {
-  API_URL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+  API_URL: import.meta.env.VITE_API_URL ||  "https://amdox-erp-backend-maob.onrender.com/api",
 
   APP_NAME: import.meta.env.VITE_APP_NAME || "Amdox ERP",
 
