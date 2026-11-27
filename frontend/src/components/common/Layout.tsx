@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Box } from "@mui/material";
 import { Outlet } from "react-router-dom";
 
@@ -5,31 +6,41 @@ import Header from "./Header";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import { DRAWER_WIDTH } from "../../utils/constants";
 
-
-const headerHeight = 64;
+const HEADER_HEIGHT = 64;
 
 const Layout = () => {
-  return (
-    <Box sx={{ display: "flex", bgcolor: "#F8FAFC" }}>
-      <Header />
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-      <Sidebar />
+  const handleDrawerToggle = () => {
+    setMobileOpen((prev) => !prev);
+  };
+
+  return (
+    <Box sx={{ display: "flex", minHeight: "100vh", bgcolor: "#F8FAFC" }}>
+      <Header onMenuClick={handleDrawerToggle} />
+
+      <Sidebar
+        mobileOpen={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+      />
 
       <Box
         component="main"
         sx={{
           flexGrow: 1,
+          width: { xs: "100%", md: `calc(100% - ${DRAWER_WIDTH}px)` },
           display: "flex",
           flexDirection: "column",
-          minHeight: "100vh",
-          mt: `${headerHeight}px`,
-          overflow: "hidden",
+          minHeight: `calc(100vh - ${HEADER_HEIGHT}px)`,
+          mt: `${HEADER_HEIGHT}px`,
+          overflowX: "hidden",
         }}
       >
         <Box
           sx={{
-            px: 3,
+            px: { xs: 2, sm: 3 },
             py: 1.5,
             bgcolor: "#fff",
             borderBottom: "1px solid #E5E7EB",
@@ -41,7 +52,7 @@ const Layout = () => {
         <Box
           sx={{
             flex: 1,
-            p: 3,
+            p: { xs: 2, sm: 3 },
             bgcolor: "#F8FAFC",
           }}
         >

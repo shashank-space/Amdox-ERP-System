@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "../../store/store";
@@ -8,13 +9,15 @@ import {
   Box,
   Button,
   CircularProgress,
+  IconButton,
+  InputAdornment,
   Paper,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
 
-import { PersonAdd } from "@mui/icons-material";
+import { PersonAdd, Visibility, VisibilityOff } from "@mui/icons-material";
 
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -44,6 +47,8 @@ const RegisterForm = () => {
     (state: RootState) => state.auth
   );
 
+  const [showPassword, setShowPassword] = useState(false);
+
   const {
     register,
     handleSubmit,
@@ -68,7 +73,7 @@ const RegisterForm = () => {
       toast.success("Registration successful");
       navigate("/login");
     } else {
-      toast.error("Registration failed");
+      toast.error((result.payload as string) || "Registration failed");
     }
   };
 
@@ -86,8 +91,9 @@ const RegisterForm = () => {
       <Paper
         elevation={5}
         sx={{
-          width: 450,
-          p: 4,
+          width: "100%",
+          maxWidth: 450,
+          p: { xs: 3, sm: 4 },
           borderRadius: 3,
         }}
       >
@@ -142,11 +148,25 @@ const RegisterForm = () => {
 
             <TextField
               label="Password"
-              type="password"
+              type={showPassword ? "text" : "password"}
               fullWidth
               {...register("password")}
               error={!!errors.password}
               helperText={errors.password?.message}
+              slotProps={{
+                input: {
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        edge="end"
+                      >
+                        {showPassword ? <VisibilityOff /> : <Visibility />}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                },
+              }}
             />
 
             <TextField

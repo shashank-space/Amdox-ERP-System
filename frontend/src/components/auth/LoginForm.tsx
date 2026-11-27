@@ -66,7 +66,7 @@ const LoginForm = () => {
       toast.success("Login successful");
       navigate("/dashboard");
     } else {
-      toast.error("Login failed");
+      toast.error(result.payload || "Login failed");
     }
   };
 
@@ -84,8 +84,9 @@ const LoginForm = () => {
       <Paper
         elevation={5}
         sx={{
-          width: 420,
-          p: 4,
+          width: "100%",
+          maxWidth: 420,
+          p: { xs: 3, sm: 4 },
           borderRadius: 3,
         }}
       >

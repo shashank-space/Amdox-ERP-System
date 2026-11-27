@@ -2,11 +2,12 @@ import axios, {
   type AxiosError,
   type InternalAxiosRequestConfig,
 } from "axios";
-
-const API_BASE_URL = "http://localhost:5000/api";
+import env from "../config/env";
+import { API_TIMEOUT, STORAGE_KEYS } from "../utils/constants";
 
 const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: env.API_URL,
+  timeout: API_TIMEOUT,
   headers: {
     "Content-Type": "application/json",
   },
@@ -18,13 +19,15 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem("token");
+    const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
 
-    console.log(
-      `API REQUEST: ${config.method?.toUpperCase()} ${config.url}`,
-      "Token:",
-      token ? "EXISTS" : "MISSING"
-    );
+    if (import.meta.env.DEV) {
+      console.log(
+        `API REQUEST: ${config.method?.toUpperCase()} ${config.url}`,
+        "Token:",
+        token ? "EXISTS" : "MISSING"
+      );
+    }
 
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -47,27 +50,25 @@ api.interceptors.response.use(
   },
 
   (error: AxiosError) => {
-    console.error("API ERROR:", {
-      url: error.config?.url,
-      method: error.config?.method,
-      status: error.response?.status,
-      response: error.response?.data,
-    });
+    if (import.meta.env.DEV) {
+      console.error("API ERROR:", {
+        url: error.config?.url,
+        method: error.config?.method,
+        status: error.response?.status,
+        response: error.response?.data,
+      });
+    }
 
     // ----------------------------------------------
     // 401
     // ----------------------------------------------
 
     if (error.response?.status === 401) {
-      console.error(
-        "Authentication failed. Removing token."
-      );
+      localStorage.removeItem(STORAGE_KEYS.TOKEN);
+      localStorage.removeItem(STORAGE_KEYS.USER);
 
-      localStorage.removeItem("token");
-
-      if (
-        window.location.pathname !== "/login"
-      ) {
+      const publicPaths = ["/login", "/register"];
+      if (!publicPaths.includes(window.location.pathname)) {
         window.location.href = "/login";
       }
     }

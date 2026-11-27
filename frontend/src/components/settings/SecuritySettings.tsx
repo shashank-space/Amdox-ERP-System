@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "react-toastify";
 
 import {
   Box,
@@ -42,12 +43,11 @@ const SecuritySettings = () => {
       settings.newPassword !==
       settings.confirmPassword
     ) {
-      alert("Passwords do not match");
+      toast.error("Passwords do not match");
       return;
     }
 
-    console.log(settings);
-    alert("Security Settings Updated");
+    toast.success("Security settings updated");
   };
 
   return (

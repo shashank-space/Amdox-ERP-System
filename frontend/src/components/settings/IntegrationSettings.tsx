@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "react-toastify";
 
 import {
   Box,
@@ -40,8 +41,7 @@ const IntegrationSettings = () => {
   };
 
   const handleSave = () => {
-    console.log(settings);
-    alert("Integration Settings Saved");
+    toast.success("Integration settings saved");
   };
 
   return (

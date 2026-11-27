@@ -42,16 +42,6 @@ const HeatmapChart = ({
     ),
   }));
 
-  console.log(
-    "Department Performance data:",
-    data
-  );
-
-  console.log(
-    "Department Performance chartData:",
-    chartData
-  );
-
   return (
     <Card
       elevation={3}

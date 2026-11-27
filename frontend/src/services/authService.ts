@@ -87,20 +87,20 @@ class AuthService {
      User Management
   =========================== */
 
-  async getUsers() {
-    const response = await api.get(
-      "/auth/users"
-    );
-
-    return response.data;
+  async getUsers(): Promise<User[]> {
+    const response = await api.get<{ data?: User[] } | User[]>("/users");
+    if (Array.isArray(response.data)) {
+      return response.data;
+    }
+    return response.data?.data ?? [];
   }
 
-  async getUserById(id: string) {
-    const response = await api.get(
-      `/auth/users/${id}`
-    );
-
-    return response.data;
+  async getUserById(id: string): Promise<User | null> {
+    const response = await api.get<{ data?: User } | User>(`/users/${id}`);
+    if (response.data && "data" in response.data) {
+      return response.data.data ?? null;
+    }
+    return (response.data as User) ?? null;
   }
 
   async createUser(data: RegisterRequest) {

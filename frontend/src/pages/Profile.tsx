@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "react-toastify";
 
 import {
   Avatar,
@@ -24,8 +25,8 @@ import {
 } from "../store/hooks";
 
 import { setUser } from "../store/slices/authSlice";
-
-import { STORAGE_KEYS } from "../utils/constants";
+import api from "../services/api";
+import type { User } from "../types";
 
 const Profile = () => {
   const dispatch = useAppDispatch();
@@ -68,89 +69,51 @@ const Profile = () => {
       setSaving(true);
       setError("");
 
-      const token = localStorage.getItem(
-        STORAGE_KEYS.TOKEN
-      );
-
-      if (!token) {
-        throw new Error(
-          "Authentication token not found"
-        );
-      }
-
       if (!firstName.trim()) {
-        throw new Error(
-          "First name cannot be empty"
-        );
+        throw new Error("First name cannot be empty");
       }
 
       if (!lastName.trim()) {
+        throw new Error("Last name cannot be empty");
+      }
+
+      const response = await api.put<{
+        success?: boolean;
+        data?: User;
+        message?: string;
+      }>("/users/profile", {
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+      });
+
+      const updatedUser = response.data?.data;
+
+      if (!updatedUser) {
         throw new Error(
-          "Last name cannot be empty"
+          response.data?.message ||
+            "Updated user data was not returned by the server"
         );
       }
 
-      const response = await fetch(
-        "http://localhost:5000/api/users/profile",
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            firstName: firstName.trim(),
-            lastName: lastName.trim(),
-          }),
-        }
-      );
-
-      const contentType =
-        response.headers.get("content-type");
-
-      if (!contentType?.includes("application/json")) {
-        const text = await response.text();
-
-        console.error(
-          "Server returned non-JSON response:",
-          text
-        );
-
-        throw new Error(
-          `Server returned ${response.status} instead of JSON`
-        );
-      }
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          result.message ||
-            "Failed to update profile"
-        );
-      }
-
-      if (!result.data) {
-        throw new Error(
-          "Updated user data was not returned by the server"
-        );
-      }
-
-      // Update Redux state and localStorage
-      dispatch(setUser(result.data));
-
+      dispatch(setUser(updatedUser));
+      toast.success("Profile updated successfully");
       setEditOpen(false);
-    } catch (error) {
-      console.error(
-        "Profile update error:",
-        error
-      );
+    } catch (err) {
+      console.error("Profile update error:", err);
 
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Failed to update profile"
-      );
+      const message =
+        typeof err === "object" &&
+        err !== null &&
+        "response" in err &&
+        typeof (err as { response?: { data?: { message?: string } } }).response
+          ?.data?.message === "string"
+          ? (err as { response: { data: { message: string } } }).response.data
+              .message
+          : err instanceof Error
+            ? err.message
+            : "Failed to update profile";
+
+      setError(message);
     } finally {
       setSaving(false);
     }

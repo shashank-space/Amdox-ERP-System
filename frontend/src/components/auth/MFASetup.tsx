@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "react-toastify";
 
 import {
   Alert,
@@ -21,13 +22,13 @@ const MFASetup = () => {
     "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=AMDox-ERP-MFA";
 
   const handleEnable = () => {
-    if (code.length !== 6) {
-      alert("Enter a valid 6-digit verification code.");
+    if (!/^\d{6}$/.test(code.trim())) {
+      toast.error("Enter a valid 6-digit verification code.");
       return;
     }
 
     setEnabled(true);
-    alert("Multi-Factor Authentication Enabled");
+    toast.success("Multi-Factor Authentication enabled");
   };
 
   return (

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "react-toastify";
 
 import {
   Box,
@@ -38,7 +39,7 @@ const PurchaseOrderForm = () => {
 
     try {
       await createPurchaseOrder(formData);
-      alert("Purchase Order Created");
+      toast.success("Purchase order created");
 
       setFormData({
         vendor: "",
@@ -49,6 +50,7 @@ const PurchaseOrderForm = () => {
       });
     } catch (error) {
       console.error(error);
+      toast.error("Failed to create purchase order");
     }
   };
 

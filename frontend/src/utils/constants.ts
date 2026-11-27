@@ -3,6 +3,8 @@
  */
 export const API_TIMEOUT = 30000;
 
+export const DRAWER_WIDTH = 260;
+
 export const DEFAULT_PAGE_SIZE = 10;
 
 export const DEFAULT_PAGE = 1;

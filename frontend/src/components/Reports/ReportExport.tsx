@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "react-toastify";
 
 import {
   Box,
@@ -21,7 +22,7 @@ const ReportExport = () => {
   const [format, setFormat] = useState("PDF");
 
   const handleExport = () => {
-    alert(`Exporting report as ${format}`);
+    toast.success(`Preparing ${format} report export`);
   };
 
   return (

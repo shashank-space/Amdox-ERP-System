@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -6,6 +6,7 @@ import {
   Toolbar,
   Typography,
   Box,
+  Button,
   IconButton,
   Avatar,
   Badge,
@@ -21,24 +22,27 @@ import {
   CircularProgress,
 } from "@mui/material";
 
+import MenuIcon from "@mui/icons-material/Menu";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
 import SettingsIcon from "@mui/icons-material/Settings";
 import LogoutIcon from "@mui/icons-material/Logout";
 
+import { useAppDispatch, useAppSelector } from "../../store/hooks";
+import { logout } from "../../store/slices/authSlice";
 import notificationService, {
   type Notification,
 } from "../../services/notificationService";
 
-interface User {
-  _id?: string;
-  username: string;
-  email: string;
-  avatar?: string;
+interface HeaderProps {
+  onMenuClick?: () => void;
 }
 
-const Header = () => {
+const Header = ({ onMenuClick }: HeaderProps) => {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+
+  const user = useAppSelector((state) => state.auth.user);
 
   const [profileAnchor, setProfileAnchor] =
     useState<HTMLElement | null>(null);
@@ -52,23 +56,28 @@ const Header = () => {
   const [loadingNotifications, setLoadingNotifications] =
     useState(false);
 
-  const user: User | null = (() => {
-    try {
-      return JSON.parse(
-        localStorage.getItem("user") || "null"
-      );
-    } catch {
-      return null;
-    }
-  })();
+  useEffect(() => {
+    let mounted = true;
 
-  /* =======================================================
-     PROFILE
-  ======================================================= */
+    const loadInitialNotifications = async () => {
+      try {
+        const response = await notificationService.getMyNotifications();
+        if (mounted && Array.isArray(response.data)) {
+          setNotifications(response.data);
+        }
+      } catch {
+        // Ignore initial badge fetch failure
+      }
+    };
 
-  const openProfileMenu = (
-    event: React.MouseEvent<HTMLElement>
-  ) => {
+    void loadInitialNotifications();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const openProfileMenu = (event: React.MouseEvent<HTMLElement>) => {
     setProfileAnchor(event.currentTarget);
   };
 
@@ -76,36 +85,15 @@ const Header = () => {
     setProfileAnchor(null);
   };
 
-  /* =======================================================
-     NOTIFICATIONS
-  ======================================================= */
-
-  const openNotifications = async (
-    event: React.MouseEvent<HTMLElement>
-  ) => {
+  const openNotifications = async (event: React.MouseEvent<HTMLElement>) => {
     setNotificationAnchor(event.currentTarget);
     setLoadingNotifications(true);
 
     try {
-      const response =
-        await notificationService.getMyNotifications();
-
-      console.log(
-        "Notifications Response:",
-        response
-      );
-
-      if (Array.isArray(response.data)) {
-        setNotifications(response.data);
-      } else {
-        setNotifications([]);
-      }
+      const response = await notificationService.getMyNotifications();
+      setNotifications(Array.isArray(response.data) ? response.data : []);
     } catch (error) {
-      console.error(
-        "Failed to load notifications:",
-        error
-      );
-
+      console.error("Failed to load notifications:", error);
       setNotifications([]);
     } finally {
       setLoadingNotifications(false);
@@ -116,21 +104,13 @@ const Header = () => {
     setNotificationAnchor(null);
   };
 
-  /* =======================================================
-     MARK NOTIFICATION AS READ
-  ======================================================= */
-
-  const handleNotificationClick = async (
-    notification: Notification
-  ) => {
+  const handleNotificationClick = async (notification: Notification) => {
     if (notification.status === "READ") {
       return;
     }
 
     try {
-      await notificationService.markAsRead(
-        notification._id
-      );
+      await notificationService.markAsRead(notification._id);
 
       setNotifications((previous) =>
         previous.map((item) =>
@@ -144,36 +124,29 @@ const Header = () => {
         )
       );
     } catch (error) {
-      console.error(
-        "Failed to mark notification as read:",
-        error
-      );
+      console.error("Failed to mark notification as read:", error);
     }
   };
 
-  /* =======================================================
-     LOGOUT
-  ======================================================= */
-
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-
-    navigate("/login");
+    closeProfileMenu();
+    dispatch(logout());
+    navigate("/login", { replace: true });
   };
 
-  /* =======================================================
-     UNREAD COUNT
-  ======================================================= */
-
   const unreadCount = notifications.filter(
-    (notification) =>
-      notification.status !== "READ"
+    (notification) => notification.status !== "READ"
   ).length;
 
-  /* =======================================================
-     RENDER
-  ======================================================= */
+  const userInitials =
+    `${user?.firstName?.[0] ?? ""}${user?.lastName?.[0] ?? ""}`.toUpperCase() ||
+    user?.email?.[0]?.toUpperCase() ||
+    "U";
+
+  const displayName =
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
+    user?.email ||
+    "Account";
 
   return (
     <AppBar
@@ -184,42 +157,40 @@ const Header = () => {
       }}
     >
       <Toolbar>
-        {/* =================================================
-            BRAND
-        ================================================== */}
+        <IconButton
+          color="inherit"
+          edge="start"
+          aria-label="Open navigation menu"
+          onClick={onMenuClick}
+          sx={{ mr: 1.5, display: { xs: "inline-flex", md: "none" } }}
+        >
+          <MenuIcon />
+        </IconButton>
 
         <Typography
           variant="h6"
+          onClick={() => navigate("/dashboard")}
           sx={{
             flexGrow: 1,
             fontWeight: 700,
+            cursor: "pointer",
+            letterSpacing: "0.02em",
           }}
         >
           AMDOX ERP
         </Typography>
 
-        {/* =================================================
-            NOTIFICATION BELL
-        ================================================== */}
-
         <Tooltip title="Notifications">
           <IconButton
             color="inherit"
-            onClick={openNotifications}
+            aria-label="Notifications"
+            onClick={(e) => void openNotifications(e)}
           >
-            <Badge
-              badgeContent={unreadCount}
-              color="error"
-              max={99}
-            >
+            <Badge badgeContent={unreadCount} color="error" max={99}>
               <NotificationsIcon />
             </Badge>
           </IconButton>
         </Tooltip>
-
-        {/* =================================================
-            NOTIFICATION POPOVER
-        ================================================== */}
 
         <Popover
           open={Boolean(notificationAnchor)}
@@ -236,90 +207,70 @@ const Header = () => {
         >
           <Box
             sx={{
-              width: {
-                xs: 300,
-                sm: 380,
-              },
-              maxHeight: 500,
-              overflow: "auto",
+              width: { xs: 300, sm: 380 },
+              maxHeight: 480,
+              display: "flex",
+              flexDirection: "column",
             }}
           >
-            {/* Header */}
-
             <Box
               sx={{
                 px: 2,
                 py: 1.5,
                 borderBottom: 1,
                 borderColor: "divider",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
               }}
             >
-              <Typography
-                variant="h6"
-                sx={{
-                  fontWeight: 700,
+              <Box>
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                  Notifications
+                </Typography>
+                {unreadCount > 0 && (
+                  <Typography variant="body2" color="text.secondary">
+                    {unreadCount} unread notification
+                    {unreadCount !== 1 ? "s" : ""}
+                  </Typography>
+                )}
+              </Box>
+
+              <Button
+                size="small"
+                variant="text"
+                onClick={() => {
+                  closeNotifications();
+                  navigate("/notifications");
                 }}
               >
-                Notifications
-              </Typography>
-
-              {unreadCount > 0 && (
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                >
-                  {unreadCount} unread notification
-                  {unreadCount !== 1 ? "s" : ""}
-                </Typography>
-              )}
+                View All
+              </Button>
             </Box>
 
-            {/* Loading */}
-
-            {loadingNotifications ? (
-              <Box
-                sx={{
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  py: 5,
-                }}
-              >
-                <CircularProgress size={30} />
-              </Box>
-            ) : notifications.length === 0 ? (
-              /* Empty */
-
-              <Box
-                sx={{
-                  px: 2,
-                  py: 5,
-                  textAlign: "center",
-                }}
-              >
-                <NotificationsIcon
+            <Box sx={{ overflow: "auto", flex: 1 }}>
+              {loadingNotifications ? (
+                <Box
                   sx={{
-                    fontSize: 45,
-                    color: "text.disabled",
-                    mb: 1,
+                    display: "flex",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    py: 5,
                   }}
-                />
-
-                <Typography
-                  color="text.secondary"
                 >
-                  No notifications
-                </Typography>
-              </Box>
-            ) : (
-              /* Notification List */
-
-              <List disablePadding>
-                {notifications.map(
-                  (notification) => {
-                    const isUnread =
-                      notification.status !==
-                      "READ";
+                  <CircularProgress size={30} />
+                </Box>
+              ) : notifications.length === 0 ? (
+                <Box sx={{ px: 2, py: 5, textAlign: "center" }}>
+                  <NotificationsIcon
+                    sx={{ fontSize: 45, color: "text.disabled", mb: 1 }}
+                  />
+                  <Typography color="text.secondary">No notifications</Typography>
+                </Box>
+              ) : (
+                <List disablePadding>
+                  {notifications.slice(0, 8).map((notification) => {
+                    const isUnread = notification.status !== "READ";
 
                     return (
                       <ListItem
@@ -329,22 +280,12 @@ const Header = () => {
                       >
                         <ListItemButton
                           onClick={() =>
-                            handleNotificationClick(
-                              notification
-                            )
+                            void handleNotificationClick(notification)
                           }
                           sx={{
-                            alignItems:
-                              "flex-start",
-
-                            bgcolor: isUnread
-                              ? "action.hover"
-                              : "transparent",
-
-                            "&:hover": {
-                              bgcolor:
-                                "action.selected",
-                            },
+                            alignItems: "flex-start",
+                            bgcolor: isUnread ? "action.hover" : "transparent",
+                            "&:hover": { bgcolor: "action.selected" },
                           }}
                         >
                           <ListItemText
@@ -352,23 +293,15 @@ const Header = () => {
                               <Box
                                 sx={{
                                   display: "flex",
-                                  justifyContent:
-                                    "space-between",
+                                  justifyContent: "space-between",
                                   gap: 1,
                                 }}
                               >
                                 <Typography
                                   variant="subtitle1"
-                                  sx={{
-                                    fontWeight:
-                                      isUnread
-                                        ? 700
-                                        : 500,
-                                  }}
+                                  sx={{ fontWeight: isUnread ? 700 : 500 }}
                                 >
-                                  {
-                                    notification.title
-                                  }
+                                  {notification.title}
                                 </Typography>
 
                                 {isUnread && (
@@ -377,10 +310,8 @@ const Header = () => {
                                       width: 8,
                                       height: 8,
                                       minWidth: 8,
-                                      borderRadius:
-                                        "50%",
-                                      bgcolor:
-                                        "error.main",
+                                      borderRadius: "50%",
+                                      bgcolor: "error.main",
                                       mt: 1,
                                     }}
                                   />
@@ -392,23 +323,15 @@ const Header = () => {
                                 <Typography
                                   variant="body2"
                                   color="text.secondary"
-                                  sx={{
-                                    mt: 0.5,
-                                  }}
+                                  sx={{ mt: 0.5 }}
                                 >
-                                  {
-                                    notification.message
-                                  }
+                                  {notification.message}
                                 </Typography>
 
                                 <Typography
                                   variant="caption"
                                   color="text.secondary"
-                                  sx={{
-                                    display:
-                                      "block",
-                                    mt: 1,
-                                  }}
+                                  sx={{ display: "block", mt: 1 }}
                                 >
                                   {new Date(
                                     notification.createdAt
@@ -420,54 +343,54 @@ const Header = () => {
                         </ListItemButton>
                       </ListItem>
                     );
-                  }
-                )}
-              </List>
-            )}
+                  })}
+                </List>
+              )}
+            </Box>
           </Box>
         </Popover>
 
-        {/* =================================================
-            PROFILE
-        ================================================== */}
-
         <Tooltip title="Profile">
-          <IconButton
-            color="inherit"
-            onClick={openProfileMenu}
-          >
+          <IconButton color="inherit" onClick={openProfileMenu} sx={{ ml: 0.5 }}>
             <Avatar
-              src={user?.avatar}
               sx={{
                 width: 36,
                 height: 36,
+                bgcolor: "#1D4ED8",
+                fontSize: 14,
+                fontWeight: 700,
               }}
             >
-              {user?.username?.[0]?.toUpperCase() ||
-                "U"}
+              {userInitials}
             </Avatar>
           </IconButton>
         </Tooltip>
-
-        {/* =================================================
-            PROFILE MENU
-        ================================================== */}
 
         <Menu
           anchorEl={profileAnchor}
           open={Boolean(profileAnchor)}
           onClose={closeProfileMenu}
         >
+          <Box sx={{ px: 2, py: 1 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+              {displayName}
+            </Typography>
+            {user?.email && (
+              <Typography variant="caption" color="text.secondary">
+                {user.email}
+              </Typography>
+            )}
+          </Box>
+
+          <Divider />
+
           <MenuItem
             onClick={() => {
               navigate("/profile");
               closeProfileMenu();
             }}
           >
-            <AccountCircleIcon
-              sx={{ mr: 1 }}
-            />
-
+            <AccountCircleIcon sx={{ mr: 1 }} />
             Profile
           </MenuItem>
 
@@ -477,22 +400,14 @@ const Header = () => {
               closeProfileMenu();
             }}
           >
-            <SettingsIcon
-              sx={{ mr: 1 }}
-            />
-
+            <SettingsIcon sx={{ mr: 1 }} />
             Settings
           </MenuItem>
 
           <Divider />
 
-          <MenuItem
-            onClick={handleLogout}
-          >
-            <LogoutIcon
-              sx={{ mr: 1 }}
-            />
-
+          <MenuItem onClick={handleLogout}>
+            <LogoutIcon sx={{ mr: 1 }} />
             Logout
           </MenuItem>
         </Menu>

@@ -17,12 +17,18 @@ import { STORAGE_KEYS } from "../../utils/constants";
 
 import type { RootState } from "../store";
 
-const storedUser = localStorage.getItem(STORAGE_KEYS.USER);
+const getStoredUser = (): User | null => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.USER);
+    return raw ? (JSON.parse(raw) as User) : null;
+  } catch {
+    localStorage.removeItem(STORAGE_KEYS.USER);
+    return null;
+  }
+};
 
 const initialState: AuthState = {
-  user: storedUser
-    ? (JSON.parse(storedUser) as User)
-    : null,
+  user: getStoredUser(),
 
   token: localStorage.getItem(STORAGE_KEYS.TOKEN),
 

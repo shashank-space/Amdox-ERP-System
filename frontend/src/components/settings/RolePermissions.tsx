@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -28,24 +30,37 @@ interface Role {
 const RolePermissions = () => {
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-
-  const loadRoles = async (): Promise<void> => {
-    try {
-      const data = (await authService.getRoles()) as Role[];
-      setRoles(data);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let mounted = true;
+
     const fetchData = async () => {
-      await loadRoles();
+      try {
+        const res = (await authService.getRoles()) as
+          | Role[]
+          | { data?: Role[] };
+        const roleList = Array.isArray(res) ? res : (res?.data ?? []);
+        if (mounted) {
+          setRoles(Array.isArray(roleList) ? roleList : []);
+        }
+      } catch (err) {
+        console.error(err);
+        if (mounted) {
+          setError("Failed to load roles and permissions.");
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
     };
 
     void fetchData();
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const handlePermissionChange = (
@@ -78,9 +93,10 @@ const RolePermissions = () => {
         role.permissions
       );
 
-      alert("Permissions updated successfully.");
-    } catch (error) {
-      console.error(error);
+      toast.success("Permissions updated successfully");
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to update permissions");
     }
   };
 
@@ -95,6 +111,22 @@ const RolePermissions = () => {
       >
         <CircularProgress />
       </Box>
+    );
+  }
+
+  if (error) {
+    return <Alert severity="error">{error}</Alert>;
+  }
+
+  if (roles.length === 0) {
+    return (
+      <Card elevation={3}>
+        <CardContent>
+          <Typography color="text.secondary">
+            No roles configured yet.
+          </Typography>
+        </CardContent>
+      </Card>
     );
   }
 
