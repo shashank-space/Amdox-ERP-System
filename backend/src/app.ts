@@ -5,7 +5,6 @@ import express from "express";
 import cors from "cors";
 
 import routes from "./routes";
-
 import errorHandler from "./middleware/errorHandler.middleware";
 
 import "./events/authEvents";
@@ -19,39 +18,32 @@ const app = express();
 
 const allowedOrigins = [
   "http://localhost:5173",
+  "https://amdox-erp-system-vert.vercel.app",
   ...(process.env.CORS_ORIGIN || "")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean),
-  process.env.FRONTEND_URL || "",
-].filter(Boolean);
+  process.env.FRONTEND_URL?.trim().replace(/\/$/, ""),
+].filter((origin): origin is string => Boolean(origin));
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
+const corsOptions: cors.CorsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
 
-      return callback(
-        new Error(`Origin ${origin} not allowed by CORS`)
-      );
-    },
-    credentials: true,
-    methods: [
-      "GET",
-      "POST",
-      "PUT",
-      "PATCH",
-      "DELETE",
-      "OPTIONS",
-    ],
-    allowedHeaders: [
-      "Content-Type",
-      "Authorization",
-    ],
-  })
-);
+    console.error(`CORS blocked origin: ${origin}`);
+    return callback(new Error(`Origin ${origin} not allowed by CORS`));
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  optionsSuccessStatus: 204,
+};
+
+app.use(cors(corsOptions));
+
+app.options(/.*/, cors(corsOptions));
 
 app.use(express.json());
 
