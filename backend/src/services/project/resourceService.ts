@@ -21,7 +21,15 @@ class ResourceService {
       );
     }
 
-    return await resourceRepository.create(data);
+    const created = await resourceRepository.create(data);
+    return await created.populate([
+      { path: "employeeId", select: "firstName lastName designation email" },
+      { path: "projectId", select: "name code status" },
+    ]);
+  }
+
+  async getAllByTenant(tenantId: string) {
+    return await resourceRepository.findByTenant(tenantId);
   }
 
   async getProjectResources(projectId: string) {

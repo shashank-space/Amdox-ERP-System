@@ -145,10 +145,22 @@ class AuthService {
       role,
     } = data;
 
+    if (!firstName?.trim() || !email?.trim() || !password) {
+      throw new AppError(
+        "First name, email, and password are required",
+        400
+      );
+    }
+
     const normalizedEmail = email.toLowerCase().trim();
 
     const existingUser = await User.findOne({
-      email: normalizedEmail,
+      email: {
+        $regex: new RegExp(
+          `^${normalizedEmail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+          "i"
+        ),
+      },
     });
 
     if (existingUser) {
@@ -192,13 +204,28 @@ class AuthService {
   async login(data: LoginData) {
     const { email, password } = data;
 
+    if (!email?.trim() || !password) {
+      throw new AppError("Email and password are required", 400);
+    }
+
     const normalizedEmail = email.toLowerCase().trim();
 
-    const user = await User.findOne({
+    let user = await User.findOne({
       email: normalizedEmail,
     });
 
     if (!user) {
+      user = await User.findOne({
+        email: {
+          $regex: new RegExp(
+            `^${normalizedEmail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+            "i"
+          ),
+        },
+      });
+    }
+
+    if (!user || !user.password) {
       throw new AppError("Invalid credentials", 401);
     }
 

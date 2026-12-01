@@ -103,32 +103,34 @@ class AuthService {
     return (response.data as User) ?? null;
   }
 
-  async createUser(data: RegisterRequest) {
-    const response = await api.post(
-      "/auth/users",
-      data
-    );
-
-    return response.data;
+  async createUser(data: RegisterRequest & { role?: string }) {
+    try {
+      const response = await api.post("/users", data);
+      return response.data?.data ?? response.data;
+    } catch (error) {
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      if (status === 404) {
+        const storedUserRaw = localStorage.getItem("user");
+        const storedTenantId = storedUserRaw
+          ? (JSON.parse(storedUserRaw) as { tenantId?: string })?.tenantId
+          : undefined;
+        const response = await api.post("/auth/register", {
+          ...data,
+          ...(storedTenantId ? { tenantId: storedTenantId } : {}),
+        });
+        return response.data?.data ?? response.data;
+      }
+      throw error;
+    }
   }
 
-  async updateUser(
-    id: string,
-    data: Partial<User>
-  ) {
-    const response = await api.put(
-      `/auth/users/${id}`,
-      data
-    );
-
-    return response.data;
+  async updateUser(id: string, data: Partial<User> & { password?: string }) {
+    const response = await api.put(`/users/${id}`, data);
+    return response.data?.data ?? response.data;
   }
 
   async deleteUser(id: string) {
-    const response = await api.delete(
-      `/auth/users/${id}`
-    );
-
+    const response = await api.delete(`/users/${id}`);
     return response.data;
   }
 

@@ -67,8 +67,9 @@ api.interceptors.response.use(
       localStorage.removeItem(STORAGE_KEYS.TOKEN);
       localStorage.removeItem(STORAGE_KEYS.USER);
 
-      const publicPaths = ["/login", "/register"];
-      if (!publicPaths.includes(window.location.pathname)) {
+      const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
+      const publicPaths = ["/login", "/register", "/forgot-password"];
+      if (!publicPaths.includes(currentPath)) {
         window.location.href = "/login";
       }
     }

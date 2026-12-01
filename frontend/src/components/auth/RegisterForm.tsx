@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "../../store/store";
@@ -26,9 +26,9 @@ import { toast } from "react-toastify";
 
 const schema = z
   .object({
-    firstName: z.string().min(2, "First name is required"),
-    lastName: z.string().min(2, "Last name is required"),
-    email: z.string().email("Invalid email"),
+    firstName: z.string().trim().min(2, "First name is required"),
+    lastName: z.string().trim().min(2, "Last name is required"),
+    email: z.string().trim().email("Invalid email"),
     companyName: z.string().optional(),
     password: z.string().min(6, "Minimum 6 characters"),
     confirmPassword: z.string().min(6, "Confirm your password"),
@@ -49,6 +49,13 @@ const RegisterForm = () => {
   );
 
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    dispatch(clearError());
+    return () => {
+      dispatch(clearError());
+    };
+  }, [dispatch]);
 
   const {
     register,
@@ -75,7 +82,11 @@ const RegisterForm = () => {
 
     if (registerUser.fulfilled.match(result)) {
       toast.success("Registration successful");
-      navigate("/login");
+      if (result.payload?.token) {
+        navigate("/dashboard");
+      } else {
+        navigate("/login");
+      }
     } else {
       toast.error((result.payload as string) || "Registration failed");
     }

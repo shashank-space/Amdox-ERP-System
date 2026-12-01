@@ -30,7 +30,7 @@ const GanttChart = () => {
     const loadProjects = async () => {
       try {
         const response = await getProjects();
-        setProjects(response.data);
+        setProjects(response.data as Project[]);
       } catch (error) {
         console.error(error);
       } finally {

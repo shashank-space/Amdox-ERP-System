@@ -1,8 +1,10 @@
+
 import {
   useEffect,
   useMemo,
   useState,
 } from "react";
+
 
 import {
   Alert,
@@ -32,8 +34,11 @@ import {
   Typography,
 } from "@mui/material";
 
+import { useAppDispatch } from "../../store/hooks";
+import { clearError } from "../../store/slices/authSlice";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
+
 
 import {
   createEmployee,
@@ -151,6 +156,11 @@ const getErrorMessage = (
 ============================================================ */
 
 const Employees = () => {
+  const dispatch = useAppDispatch();
+  // Clear any lingering auth errors when entering HR Employees page
+  useEffect(() => {
+    dispatch(clearError());
+  }, [dispatch]);
   const [employees, setEmployees] =
     useState<Employee[]>([]);
 

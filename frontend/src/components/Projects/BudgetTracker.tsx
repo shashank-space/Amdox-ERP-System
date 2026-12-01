@@ -7,6 +7,7 @@ import {
   CircularProgress,
   Grid,
   LinearProgress,
+  Paper,
   Typography,
 } from "@mui/material";
 
@@ -16,9 +17,10 @@ import { getProjects } from "../../services/projectService";
 
 interface ProjectBudget {
   _id: string;
-  name: string;
-  budget: number;
-  spent: number;
+  name?: string;
+  projectName?: string;
+  budget?: number;
+  spent?: number;
 }
 
 const BudgetTracker = () => {
@@ -29,7 +31,9 @@ const BudgetTracker = () => {
     const loadProjects = async () => {
       try {
         const response = await getProjects();
-        setProjects(response.data);
+        setProjects(
+          Array.isArray(response.data) ? (response.data as ProjectBudget[]) : []
+        );
       } catch (error) {
         console.error(error);
       } finally {
@@ -37,89 +41,66 @@ const BudgetTracker = () => {
       }
     };
 
-    loadProjects();
+    void loadProjects();
   }, []);
 
   if (loading) {
     return (
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "center",
-          mt: 8,
-        }}
-      >
+      <Box sx={{ display: "flex", justifyContent: "center", mt: 8 }}>
         <CircularProgress />
       </Box>
+    );
+  }
+
+  if (projects.length === 0) {
+    return (
+      <Paper sx={{ p: 4, textAlign: "center" }}>
+        <Typography color="text.secondary">
+          No project budgets found.
+        </Typography>
+      </Paper>
     );
   }
 
   return (
     <Grid container spacing={3}>
       {projects.map((project) => {
-        const remaining =
-          project.budget - project.spent;
-
-        const progress =
-          project.budget === 0
-            ? 0
-            : (project.spent / project.budget) * 100;
+        const totalBudget = Number(project.budget ?? 0);
+        const totalSpent = Number(project.spent ?? 0);
+        const remaining = totalBudget - totalSpent;
+        const progress = totalBudget === 0 ? 0 : (totalSpent / totalBudget) * 100;
 
         return (
-          <Grid
-            key={project._id}
-            size={{
-              xs: 12,
-              md: 6,
-            }}
-          >
+          <Grid key={project._id} size={{ xs: 12, md: 6 }}>
             <Card elevation={3}>
               <CardContent>
-
-                <Box
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    mb: 2,
-                  }}
-                >
-                  <AccountBalanceWalletIcon
-                    color="primary"
-                    sx={{ mr: 2 }}
-                  />
-
+                <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
+                  <AccountBalanceWalletIcon color="primary" sx={{ mr: 2 }} />
                   <Typography variant="h6">
-                    {project.name}
+                    {project.name || project.projectName || "Project"}
                   </Typography>
                 </Box>
 
                 <Typography sx={{ mb: 1 }}>
-                  Total Budget :
-                  ₹{project.budget.toLocaleString()}
+                  Total Budget: ₹{totalBudget.toLocaleString()}
                 </Typography>
 
                 <Typography sx={{ mb: 1 }}>
-                  Spent :
-                  ₹{project.spent.toLocaleString()}
+                  Spent: ₹{totalSpent.toLocaleString()}
                 </Typography>
 
                 <Typography sx={{ mb: 2 }}>
-                  Remaining :
-                  ₹{remaining.toLocaleString()}
+                  Remaining: ₹{remaining.toLocaleString()}
                 </Typography>
 
                 <LinearProgress
                   variant="determinate"
-                  value={Math.min(progress, 100)}
+                  value={Math.min(Math.max(progress, 0), 100)}
                 />
 
-                <Typography
-                  variant="body2"
-                  sx={{ mt: 1 }}
-                >
+                <Typography variant="body2" sx={{ mt: 1 }}>
                   {progress.toFixed(1)}% Utilized
                 </Typography>
-
               </CardContent>
             </Card>
           </Grid>

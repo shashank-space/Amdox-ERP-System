@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 
 import {
   Box,
@@ -7,57 +8,135 @@ import {
   CardContent,
   Chip,
   CircularProgress,
+  IconButton,
   Paper,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
- TableRow,
+  TableRow,
+  Tooltip,
   Typography,
 } from "@mui/material";
 
 import AddIcon from "@mui/icons-material/Add";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DeleteIcon from "@mui/icons-material/Delete";
 
-import { getPurchaseOrders } from "../../services/supplyChainService";
+import {
+  deletePurchaseOrder,
+  getPurchaseOrders,
+  updatePurchaseOrderStatus,
+} from "../../services/supplyChainService";
+
+interface VendorRef {
+  vendorName?: string;
+  vendorCode?: string;
+}
 
 interface PurchaseOrder {
   _id: string;
   poNumber: string;
-  vendor: string;
-  orderDate: string;
-  totalAmount: number;
-  status: "Pending" | "Approved" | "Completed";
+  vendor?: string;
+  vendorId?: string | VendorRef;
+  orderDate?: string;
+  totalAmount?: number;
+  status: string;
 }
 
-const PurchaseOrderList = () => {
+interface PurchaseOrderListProps {
+  refreshKey?: number;
+  onCreateClick?: () => void;
+}
+
+const getVendorLabel = (order: PurchaseOrder): string => {
+  if (order.vendor) return order.vendor;
+  if (order.vendorId && typeof order.vendorId === "object") {
+    return order.vendorId.vendorName || order.vendorId.vendorCode || "-";
+  }
+  return typeof order.vendorId === "string" ? order.vendorId : "-";
+};
+
+const PurchaseOrderList = ({
+  refreshKey = 0,
+  onCreateClick,
+}: PurchaseOrderListProps) => {
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const loadOrders = async () => {
+    try {
+      const response = await getPurchaseOrders();
+      setOrders(
+        Array.isArray(response.data) ? (response.data as PurchaseOrder[]) : []
+      );
+    } catch (error) {
+      console.error(error);
+      toast.error("Failed to load purchase orders");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const loadOrders = async () => {
+    let active = true;
+    const init = async () => {
       try {
         const response = await getPurchaseOrders();
-        setOrders(response.data);
+        if (active) {
+          setOrders(
+            Array.isArray(response.data) ? (response.data as PurchaseOrder[]) : []
+          );
+        }
       } catch (error) {
         console.error(error);
+        if (active) toast.error("Failed to load purchase orders");
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    loadOrders();
-  }, []);
+    void init();
+    return () => {
+      active = false;
+    };
+  }, [refreshKey]);
+
+  const handleStatusUpdate = async (id: string, status: string) => {
+    try {
+      await updatePurchaseOrderStatus(id, status);
+      toast.success(`Purchase order marked as ${status}`);
+      await loadOrders();
+    } catch (error) {
+      console.error(error);
+      toast.error("Failed to update purchase order");
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await deletePurchaseOrder(id);
+      toast.success("Purchase order deleted");
+      setOrders((prev) => prev.filter((o) => o._id !== id));
+    } catch (error) {
+      console.error(error);
+      toast.error("Failed to delete purchase order");
+    }
+  };
+
+  const handleCreateButton = () => {
+    if (onCreateClick) {
+      onCreateClick();
+      return;
+    }
+    const formEl = document.getElementById("po-create-form");
+    formEl?.scrollIntoView({ behavior: "smooth" });
+  };
 
   if (loading) {
     return (
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "center",
-          mt: 8,
-        }}
-      >
+      <Box sx={{ display: "flex", justifyContent: "center", mt: 8 }}>
         <CircularProgress />
       </Box>
     );
@@ -66,7 +145,6 @@ const PurchaseOrderList = () => {
   return (
     <Card elevation={3}>
       <CardContent>
-
         <Box
           sx={{
             display: "flex",
@@ -75,16 +153,14 @@ const PurchaseOrderList = () => {
             mb: 3,
           }}
         >
-          <Typography
-            variant="h5"
-            sx={{ fontWeight: 600 }}
-          >
+          <Typography variant="h5" sx={{ fontWeight: 600 }}>
             Purchase Orders
           </Typography>
 
           <Button
             variant="contained"
             startIcon={<AddIcon />}
+            onClick={handleCreateButton}
           >
             Create Purchase Order
           </Button>
@@ -92,7 +168,6 @@ const PurchaseOrderList = () => {
 
         <TableContainer component={Paper}>
           <Table>
-
             <TableHead>
               <TableRow>
                 <TableCell>PO Number</TableCell>
@@ -100,47 +175,78 @@ const PurchaseOrderList = () => {
                 <TableCell>Order Date</TableCell>
                 <TableCell>Total Amount</TableCell>
                 <TableCell>Status</TableCell>
+                <TableCell align="center">Actions</TableCell>
               </TableRow>
             </TableHead>
 
             <TableBody>
-              {orders.map((order) => (
-                <TableRow key={order._id}>
-                  <TableCell>
-                    {order.poNumber}
-                  </TableCell>
+              {orders.map((order) => {
+                const statusUpper = String(order.status || "DRAFT").toUpperCase();
+                const dateText = order.orderDate
+                  ? new Date(order.orderDate).toLocaleDateString()
+                  : "-";
 
-                  <TableCell>
-                    {order.vendor}
-                  </TableCell>
+                return (
+                  <TableRow key={order._id}>
+                    <TableCell>{order.poNumber}</TableCell>
+                    <TableCell>{getVendorLabel(order)}</TableCell>
+                    <TableCell>{dateText}</TableCell>
+                    <TableCell>
+                      ₹{Number(order.totalAmount ?? 0).toLocaleString()}
+                    </TableCell>
+                    <TableCell>
+                      <Chip
+                        label={order.status}
+                        color={
+                          statusUpper === "RECEIVED" || statusUpper === "COMPLETED"
+                            ? "success"
+                            : statusUpper === "APPROVED"
+                            ? "info"
+                            : statusUpper === "CANCELLED"
+                            ? "error"
+                            : "warning"
+                        }
+                        size="small"
+                      />
+                    </TableCell>
+                    <TableCell align="center">
+                      {statusUpper !== "RECEIVED" && (
+                        <Tooltip title="Mark Received">
+                          <IconButton
+                            color="success"
+                            onClick={() =>
+                              void handleStatusUpdate(order._id, "RECEIVED")
+                            }
+                          >
+                            <CheckCircleIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      )}
+                      <Tooltip title="Delete PO">
+                        <IconButton
+                          color="error"
+                          onClick={() => void handleDelete(order._id)}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
 
-                  <TableCell>
-                    {order.orderDate}
-                  </TableCell>
-
-                  <TableCell>
-                    ₹{order.totalAmount.toLocaleString()}
-                  </TableCell>
-
-                  <TableCell>
-                    <Chip
-                      label={order.status}
-                      color={
-                        order.status === "Completed"
-                          ? "success"
-                          : order.status === "Approved"
-                          ? "info"
-                          : "warning"
-                      }
-                    />
+              {orders.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} align="center">
+                    <Typography color="text.secondary">
+                      No purchase orders found.
+                    </Typography>
                   </TableCell>
                 </TableRow>
-              ))}
+              )}
             </TableBody>
-
           </Table>
         </TableContainer>
-
       </CardContent>
     </Card>
   );

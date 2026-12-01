@@ -1,4 +1,5 @@
 import { Router } from "express";
+import authMiddleware from "../../middleware/auth.middleware";
 import {
   getAttendance,
   markAttendance,
@@ -6,8 +7,9 @@ import {
 
 const router = Router();
 
-router.get("/", getAttendance);
+router.use(authMiddleware);
 
+router.get("/", getAttendance);
 router.post("/", markAttendance);
 
 export default router;

@@ -6,6 +6,7 @@ const router = Router();
 
 router.use(authMiddleware);
 
+router.get("/", resourceController.getAll);
 router.post("/", resourceController.create);
 
 router.get(

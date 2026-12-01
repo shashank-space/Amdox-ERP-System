@@ -8,6 +8,16 @@ const PaymentSchema = new Schema(
       unique: true,
     },
 
+    vendorName: {
+      type: String,
+      trim: true,
+    },
+
+    invoiceNumber: {
+      type: String,
+      trim: true,
+    },
+
     invoiceId: {
       type: Schema.Types.ObjectId,
       ref: "Invoice",
@@ -23,13 +33,20 @@ const PaymentSchema = new Schema(
       default: Date.now,
     },
 
+    dueDate: {
+      type: Date,
+    },
+
+    status: {
+      type: String,
+      enum: ["Pending", "Paid", "Overdue", "Approved"],
+      default: "Pending",
+    },
+
     paymentMethod: {
       type: String,
-      enum: [
-        "CASH",
-        "BANK_TRANSFER",
-        "CARD",
-      ],
+      enum: ["CASH", "BANK_TRANSFER", "CARD"],
+      default: "BANK_TRANSFER",
     },
   },
   {
@@ -37,7 +54,5 @@ const PaymentSchema = new Schema(
   }
 );
 
-export default mongoose.model(
-  "Payment",
-  PaymentSchema
-);
+export default mongoose.models.Payment ||
+  mongoose.model("Payment", PaymentSchema);

@@ -3,6 +3,9 @@ import { Router } from "express";
 import {
   getUsers,
   getUser,
+  createUser,
+  updateUserById,
+  deleteUserById,
   updateProfile,
 } from "../controllers/userController";
 
@@ -10,22 +13,13 @@ import authMiddleware from "../middleware/auth.middleware";
 
 const router = Router();
 
-router.get(
-  "/",
-  authMiddleware,
-  getUsers
-);
+router.use(authMiddleware);
 
-router.put(
-  "/profile",
-  authMiddleware,
-  updateProfile
-);
-
-router.get(
-  "/:id",
-  authMiddleware,
-  getUser
-);
+router.get("/", getUsers);
+router.post("/", createUser);
+router.put("/profile", updateProfile);
+router.get("/:id", getUser);
+router.put("/:id", updateUserById);
+router.delete("/:id", deleteUserById);
 
 export default router;

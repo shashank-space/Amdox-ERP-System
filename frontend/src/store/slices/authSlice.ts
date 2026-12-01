@@ -83,6 +83,10 @@ const getErrorMessage = (
           }
         ).message;
       }
+
+      if (typeof data === "string" && data.trim()) {
+        return data;
+      }
     }
   }
 
@@ -145,9 +149,18 @@ export const loginUser = createAsyncThunk<
    REGISTER
 ========================= */
 
+interface RegisterApiPayload {
+  token?: string;
+  user?: User;
+  data?: {
+    token?: string;
+    user?: User;
+  };
+}
+
 export const registerUser =
   createAsyncThunk<
-    unknown,
+    { token?: string; user?: User },
     RegisterRequest,
     {
       rejectValue: string;
@@ -161,12 +174,21 @@ export const registerUser =
     ) => {
       try {
         const response =
-          await api.post(
+          await api.post<RegisterApiPayload>(
             "/auth/register",
             userData
           );
 
-        return response.data;
+        const payload = response.data?.data ?? response.data;
+        const token = payload?.token;
+        const user = payload?.user;
+
+        if (token && user) {
+          localStorage.setItem(STORAGE_KEYS.TOKEN, token);
+          localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
+        }
+
+        return { token, user };
       } catch (error) {
         return rejectWithValue(
           getErrorMessage(
@@ -323,8 +345,15 @@ const authSlice = createSlice({
 
       .addCase(
         registerUser.fulfilled,
-        (state) => {
+        (state, action) => {
           state.loading = false;
+          state.error = null;
+
+          if (action.payload?.token && action.payload?.user) {
+            state.token = action.payload.token;
+            state.user = action.payload.user;
+            state.isAuthenticated = true;
+          }
         }
       )
 

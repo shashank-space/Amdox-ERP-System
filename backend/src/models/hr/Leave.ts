@@ -1,3 +1,4 @@
+
 import mongoose, { Schema } from "mongoose";
 
 const LeaveSchema = new Schema(
@@ -6,27 +7,55 @@ const LeaveSchema = new Schema(
       type: Schema.Types.ObjectId,
       ref: "Employee",
       required: true,
+      index: true,
+    },
+
+    tenantId: {
+      type: Schema.Types.ObjectId,
+      ref: "Tenant",
+      required: true,
+      index: true,
     },
 
     leaveType: {
       type: String,
+      enum: [
+        "Casual",
+        "Sick",
+        "Paid",
+        "Unpaid",
+        "Maternity",
+        "Paternity",
+      ],
       required: true,
     },
 
-    startDate: Date,
+    startDate: {
+      type: Date,
+      required: true,
+    },
 
-    endDate: Date,
+    endDate: {
+      type: Date,
+      required: true,
+    },
 
-    reason: String,
+    reason: {
+      type: String,
+      required: true,
+      trim: true,
+    },
 
     status: {
       type: String,
-      enum: [
-        "PENDING",
-        "APPROVED",
-        "REJECTED",
-      ],
+      enum: ["PENDING", "APPROVED", "REJECTED"],
       default: "PENDING",
+      index: true,
+    },
+
+    approvedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
     },
   },
   {
@@ -34,7 +63,8 @@ const LeaveSchema = new Schema(
   }
 );
 
-export default mongoose.model(
-  "Leave",
-  LeaveSchema
-);
+LeaveSchema.index({ tenantId: 1, employeeId: 1 });
+LeaveSchema.index({ tenantId: 1, status: 1 });
+
+export default mongoose.models.Leave ||
+  mongoose.model("Leave", LeaveSchema);
